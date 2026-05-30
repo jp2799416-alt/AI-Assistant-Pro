@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { MenuIcon, SparklesIcon } from "lucide-react";
-import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import Sidebar from "@/components/Sidebar";
 import InputBar from "@/components/InputBar";
 import MessageItem from "@/components/MessageItem";
@@ -24,7 +23,6 @@ export default function ConversationPage() {
   const [, setLocation] = useLocation();
   const convId = parseInt(id ?? "0", 10);
 
-  const keyboardHeight = useKeyboardHeight();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [streamContent, setStreamContent] = useState("");
@@ -42,14 +40,10 @@ export default function ConversationPage() {
     query: { enabled: !!convId, queryKey: getGetOpenaiConversationQueryKey(convId) },
   });
 
-  // Sync local messages from server
   useEffect(() => {
-    if (conversation?.messages) {
-      setLocalMessages(conversation.messages);
-    }
+    if (conversation?.messages) setLocalMessages(conversation.messages);
   }, [conversation?.messages]);
 
-  // Handle initial message from URL (when coming from new chat)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const msg = params.get("msg");
@@ -60,11 +54,6 @@ export default function ConversationPage() {
     }
   }, [convId]);
 
-  // Scroll to bottom whenever the keyboard rises so the latest message stays visible
-  useEffect(() => {
-    if (keyboardHeight > 0) scrollToBottom(false);
-  }, [keyboardHeight]);
-
   function scrollToBottom(smooth = true) {
     bottomRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "instant" });
   }
@@ -72,23 +61,21 @@ export default function ConversationPage() {
   function handleScroll() {
     const el = scrollRef.current;
     if (!el) return;
-    const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowScrollBtn(distFromBottom > 120);
+    setShowScrollBtn(el.scrollHeight - el.scrollTop - el.clientHeight > 120);
   }
 
   const handleSend = useCallback(async (content: string, model: string, skipUserMsg = false) => {
     if (!convId) return;
 
-    // Optimistically add user message
     if (!skipUserMsg) {
-      const tempUserMsg: OpenaiMessage = {
+      const tempMsg: OpenaiMessage = {
         id: Date.now(),
         conversationId: convId,
         role: "user",
         content,
         createdAt: new Date().toISOString(),
       };
-      setLocalMessages((prev) => [...prev, tempUserMsg]);
+      setLocalMessages((prev) => [...prev, tempMsg]);
     }
 
     setShowTyping(true);
@@ -107,11 +94,9 @@ export default function ConversationPage() {
         built += chunk;
         setStreamContent(built);
         setShowTyping(false);
-        // Auto-scroll if near bottom
         const el = scrollRef.current;
-        if (el) {
-          const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-          if (distFromBottom < 200) scrollToBottom(false);
+        if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 200) {
+          scrollToBottom(false);
         }
       },
       () => {
@@ -150,10 +135,7 @@ export default function ConversationPage() {
         setStreamContent(built);
         setShowTyping(false);
         const el = scrollRef.current;
-        if (el) {
-          const d = el.scrollHeight - el.scrollTop - el.clientHeight;
-          if (d < 200) scrollToBottom(false);
-        }
+        if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 200) scrollToBottom(false);
       },
       () => {
         setStreaming(false);
@@ -174,7 +156,6 @@ export default function ConversationPage() {
   async function handleEditMessage(messageId: number, newContent: string) {
     if (!convId) return;
     await updateMessage.mutateAsync({ id: convId, messageId, data: { content: newContent } });
-    // Re-send from that point
     queryClient.invalidateQueries({ queryKey: getGetOpenaiConversationQueryKey(convId) });
     await handleSend(newContent, conversation?.model ?? "llama-3.3-70b-versatile");
   }
@@ -193,10 +174,10 @@ export default function ConversationPage() {
     : null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} currentId={convId} />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         {/* Header */}
         <header className="flex items-center gap-3 px-4 py-3 border-b border-border shrink-0">
           <button
@@ -207,7 +188,7 @@ export default function ConversationPage() {
             <MenuIcon size={16} />
           </button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-sm font-medium truncate">{conversation?.title ?? "Loading..."}</h1>
+            <h1 className="text-sm font-medium truncate">{conversation?.title ?? "Loading…"}</h1>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <SparklesIcon size={12} />
@@ -215,15 +196,15 @@ export default function ConversationPage() {
           </div>
         </header>
 
-        {/* Messages */}
+        {/* Messages — fills all remaining space and scrolls */}
         <div
           ref={scrollRef}
           onScroll={handleScroll}
           className="flex-1 overflow-y-auto px-4"
         >
-          <div className="max-w-3xl mx-auto pt-6" style={{ paddingBottom: `${208 + keyboardHeight}px` }}>
+          <div className="max-w-3xl mx-auto pt-6 pb-4">
             <AnimatePresence initial={false}>
-              {displayMessages.map((msg, i) => (
+              {displayMessages.map((msg) => (
                 <MessageItem
                   key={msg.id}
                   message={msg}
@@ -249,8 +230,9 @@ export default function ConversationPage() {
           </div>
         </div>
 
-        <ScrollToBottom visible={showScrollBtn} onClick={() => scrollToBottom()} keyboardHeight={keyboardHeight} />
+        <ScrollToBottom visible={showScrollBtn} onClick={() => scrollToBottom()} />
 
+        {/* Input bar — sits naturally at the bottom of the flex column */}
         <InputBar
           conversationId={convId}
           currentModel={conversation?.model}

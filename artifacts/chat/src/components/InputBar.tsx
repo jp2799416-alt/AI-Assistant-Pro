@@ -1,12 +1,10 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  SendIcon, StopCircleIcon, MicIcon, PaperclipIcon, ChevronDownIcon,
-  SquareIcon,
+  SendIcon, MicIcon, PaperclipIcon, ChevronDownIcon, SquareIcon,
 } from "lucide-react";
 import { useListOpenaiModels } from "@workspace/api-client-react";
 import { audioToBase64 } from "@/lib/streaming";
-import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 
 interface InputBarProps {
   conversationId?: number;
@@ -26,7 +24,6 @@ export default function InputBar({
   onSend,
   onStop,
 }: InputBarProps) {
-  const keyboardHeight = useKeyboardHeight();
   const [input, setInput] = useState(() => localStorage.getItem(DRAFT_KEY(conversationId)) ?? "");
   const [model, setModel] = useState(localStorage.getItem(MODEL_KEY) ?? currentModel ?? "llama-3.3-70b-versatile");
   const [showModels, setShowModels] = useState(false);
@@ -39,7 +36,6 @@ export default function InputBar({
 
   const { data: models = [] } = useListOpenaiModels();
 
-  // Auto-resize textarea
   function resize() {
     const ta = textareaRef.current;
     if (!ta) return;
@@ -49,23 +45,18 @@ export default function InputBar({
 
   useEffect(() => { resize(); }, [input]);
 
-  // Sync model from conversation
   useEffect(() => {
     if (currentModel && currentModel !== model) setModel(currentModel);
   }, [currentModel]);
 
-  // Restore draft when switching conversations
   useEffect(() => {
-    const draft = localStorage.getItem(DRAFT_KEY(conversationId)) ?? "";
-    setInput(draft);
+    setInput(localStorage.getItem(DRAFT_KEY(conversationId)) ?? "");
   }, [conversationId]);
 
-  // Save draft on change
   useEffect(() => {
     localStorage.setItem(DRAFT_KEY(conversationId), input);
   }, [input, conversationId]);
 
-  // Close model dropdown on outside click
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (modelRef.current && !modelRef.current.contains(e.target as Node)) {
@@ -108,7 +99,6 @@ export default function InputBar({
       chunksRef.current = [];
       const mr = new MediaRecorder(stream);
       mediaRecorderRef.current = mr;
-
       mr.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
@@ -127,7 +117,6 @@ export default function InputBar({
           setTranscribing(false);
         }
       };
-
       mr.start();
       setRecording(true);
     } catch {
@@ -138,21 +127,16 @@ export default function InputBar({
   const selectedModel = models.find((m) => m.id === model);
 
   return (
-    <div
-      className="fixed left-0 right-0 z-20 flex justify-center px-4 pointer-events-none"
-      style={{
-        bottom: keyboardHeight + 12,
-        transition: "bottom 0.2s ease",
-      }}
-    >
-      <div className="w-full max-w-3xl pointer-events-auto">
+    <div className="w-full px-4 pb-3 pt-2 shrink-0">
+      <div className="max-w-3xl mx-auto relative">
+        {/* Model dropdown — opens upward */}
         <AnimatePresence>
           {showModels && (
             <motion.div
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              className="mb-2 rounded-xl border border-border bg-popover shadow-xl overflow-hidden"
+              exit={{ opacity: 0, y: 6 }}
+              className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border border-border bg-popover shadow-xl overflow-hidden z-10"
               ref={modelRef}
             >
               {models.map((m) => (
@@ -179,8 +163,8 @@ export default function InputBar({
           )}
         </AnimatePresence>
 
+        {/* Input pill */}
         <div className="glass-input rounded-2xl px-4 py-3">
-          {/* Textarea */}
           <textarea
             ref={textareaRef}
             rows={1}
@@ -188,18 +172,15 @@ export default function InputBar({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={
-              recording
-                ? "Recording... click mic to stop"
-                : transcribing
-                ? "Transcribing..."
-                : "Message NexusAI"
+              recording ? "Recording… tap mic to stop"
+              : transcribing ? "Transcribing…"
+              : "Message NexusAI"
             }
             className="w-full resize-none bg-transparent outline-none text-sm leading-relaxed placeholder:text-muted-foreground/60 max-h-[180px] overflow-y-auto"
             disabled={recording || transcribing}
             data-testid="input-message"
           />
 
-          {/* Bottom toolbar */}
           <div className="flex items-center justify-between mt-2.5 gap-2">
             <div className="flex items-center gap-1">
               {/* Model selector */}
@@ -212,7 +193,7 @@ export default function InputBar({
                 <ChevronDownIcon size={11} />
               </button>
 
-              {/* Voice input */}
+              {/* Voice */}
               <button
                 onClick={toggleRecording}
                 className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${
@@ -225,17 +206,13 @@ export default function InputBar({
                 <MicIcon size={15} />
               </button>
 
-              {/* File attach */}
-              <label
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent/10 transition-colors cursor-pointer"
-                data-testid="button-attach"
-              >
+              {/* Attach */}
+              <label className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent/10 transition-colors cursor-pointer" data-testid="button-attach">
                 <PaperclipIcon size={15} />
                 <input type="file" accept="image/*,.pdf,.txt,.md" className="hidden" />
               </label>
             </div>
 
-            {/* Send / Stop */}
             {isStreaming ? (
               <button
                 onClick={onStop}

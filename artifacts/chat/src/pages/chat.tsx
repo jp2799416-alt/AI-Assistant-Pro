@@ -6,7 +6,6 @@ import Sidebar from "@/components/Sidebar";
 import InputBar from "@/components/InputBar";
 import { useCreateOpenaiConversation, getListOpenaiConversationsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { streamResponse } from "@/lib/streaming";
 
 const STARTERS = [
   "Explain quantum entanglement in simple terms",
@@ -23,18 +22,14 @@ export default function ChatPage() {
   const [streaming, setStreaming] = useState(false);
   const queryClient = useQueryClient();
   const createConversation = useCreateOpenaiConversation();
-  const abortRef = { current: false };
 
   async function handleSend(content: string, model: string) {
     setStreaming(true);
-    abortRef.current = false;
     try {
-      // Create conversation
       const conv = await createConversation.mutateAsync({
         data: { title: content.slice(0, 60), model },
       });
       queryClient.invalidateQueries({ queryKey: getListOpenaiConversationsQueryKey() });
-      // Navigate to conversation immediately — the streaming will happen there
       setLocation(`/c/${conv.id}?msg=${encodeURIComponent(content)}&model=${encodeURIComponent(model)}`);
     } catch {
       setStreaming(false);
@@ -42,10 +37,10 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
         <header className="flex items-center gap-3 px-4 py-3 border-b border-border shrink-0">
           <button
@@ -58,8 +53,8 @@ export default function ChatPage() {
           <h1 className="text-sm font-medium text-muted-foreground">New conversation</h1>
         </header>
 
-        {/* Main content */}
-        <main className="flex-1 flex flex-col items-center justify-center px-4 pb-40">
+        {/* Centered welcome content — flex-1 scrollable */}
+        <main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-4 py-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -70,12 +65,9 @@ export default function ChatPage() {
               <SparklesIcon size={24} className="text-primary" />
             </div>
             <h2 className="text-2xl font-semibold tracking-tight mb-2">How can I help you today?</h2>
-            <p className="text-sm text-muted-foreground">
-              Powered by Groq — ultra-fast AI inference
-            </p>
+            <p className="text-sm text-muted-foreground">Powered by Groq — ultra-fast AI inference</p>
           </motion.div>
 
-          {/* Starter prompts */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -98,10 +90,11 @@ export default function ChatPage() {
           </motion.div>
         </main>
 
+        {/* Input bar — always at bottom of flex column, lifts with keyboard via h-dvh */}
         <InputBar
           isStreaming={streaming}
           onSend={handleSend}
-          onStop={() => { abortRef.current = true; setStreaming(false); }}
+          onStop={() => setStreaming(false)}
         />
       </div>
     </div>

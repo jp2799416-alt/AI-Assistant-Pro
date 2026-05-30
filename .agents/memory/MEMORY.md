@@ -1,0 +1,1 @@
+- [Groq API setup](groq-setup.md) — user uses Groq (OpenAI-compatible) via GROQ_API_KEY; base URL is https://api.groq.com/openai/v1

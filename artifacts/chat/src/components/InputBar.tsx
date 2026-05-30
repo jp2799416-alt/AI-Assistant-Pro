@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useListOpenaiModels } from "@workspace/api-client-react";
 import { audioToBase64 } from "@/lib/streaming";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 
 interface InputBarProps {
   conversationId?: number;
@@ -25,6 +26,7 @@ export default function InputBar({
   onSend,
   onStop,
 }: InputBarProps) {
+  const keyboardHeight = useKeyboardHeight();
   const [input, setInput] = useState(() => localStorage.getItem(DRAFT_KEY(conversationId)) ?? "");
   const [model, setModel] = useState(localStorage.getItem(MODEL_KEY) ?? currentModel ?? "llama-3.3-70b-versatile");
   const [showModels, setShowModels] = useState(false);
@@ -136,7 +138,13 @@ export default function InputBar({
   const selectedModel = models.find((m) => m.id === model);
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-20 flex justify-center pb-3 px-4 pointer-events-none">
+    <div
+      className="fixed left-0 right-0 z-20 flex justify-center px-4 pointer-events-none"
+      style={{
+        bottom: keyboardHeight + 12,
+        transition: "bottom 0.2s ease",
+      }}
+    >
       <div className="w-full max-w-3xl pointer-events-auto">
         <AnimatePresence>
           {showModels && (

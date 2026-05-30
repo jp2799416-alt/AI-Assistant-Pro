@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { MenuIcon, SparklesIcon } from "lucide-react";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import Sidebar from "@/components/Sidebar";
 import InputBar from "@/components/InputBar";
 import MessageItem from "@/components/MessageItem";
@@ -23,6 +24,7 @@ export default function ConversationPage() {
   const [, setLocation] = useLocation();
   const convId = parseInt(id ?? "0", 10);
 
+  const keyboardHeight = useKeyboardHeight();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [streamContent, setStreamContent] = useState("");
@@ -57,6 +59,11 @@ export default function ConversationPage() {
       handleSend(msg, model ?? "llama-3.3-70b-versatile", true);
     }
   }, [convId]);
+
+  // Scroll to bottom whenever the keyboard rises so the latest message stays visible
+  useEffect(() => {
+    if (keyboardHeight > 0) scrollToBottom(false);
+  }, [keyboardHeight]);
 
   function scrollToBottom(smooth = true) {
     bottomRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "instant" });
@@ -214,7 +221,7 @@ export default function ConversationPage() {
           onScroll={handleScroll}
           className="flex-1 overflow-y-auto px-4"
         >
-          <div className="max-w-3xl mx-auto pt-6 pb-52">
+          <div className="max-w-3xl mx-auto pt-6" style={{ paddingBottom: `${208 + keyboardHeight}px` }}>
             <AnimatePresence initial={false}>
               {displayMessages.map((msg, i) => (
                 <MessageItem
@@ -242,7 +249,7 @@ export default function ConversationPage() {
           </div>
         </div>
 
-        <ScrollToBottom visible={showScrollBtn} onClick={() => scrollToBottom()} />
+        <ScrollToBottom visible={showScrollBtn} onClick={() => scrollToBottom()} keyboardHeight={keyboardHeight} />
 
         <InputBar
           conversationId={convId}

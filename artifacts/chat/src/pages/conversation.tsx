@@ -200,9 +200,9 @@ export default function ConversationPage() {
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto px-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-80px),transparent_100%)]"
+          className="flex-1 overflow-y-auto px-4"
         >
-          <div className="max-w-3xl mx-auto pt-6 pb-4">
+          <div className="max-w-3xl mx-auto pt-6 pb-44">
             <AnimatePresence initial={false}>
               {displayMessages.map((msg) => (
                 <MessageItem
@@ -240,6 +240,7 @@ export default function ConversationPage() {
           onSend={handleSend}
           onStop={handleStop}
         />
+        {/* spacer so the fixed bar doesn't sit on top of flex layout */}
       </div>
     </div>
   );

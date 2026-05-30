@@ -127,8 +127,8 @@ export default function InputBar({
   const selectedModel = models.find((m) => m.id === model);
 
   return (
-    <div className="w-full px-4 pb-3 pt-2 shrink-0 bg-transparent">
-      <div className="max-w-3xl mx-auto relative">
+    <div className="fixed bottom-3 left-0 right-0 z-20 px-4 pointer-events-none">
+      <div className="max-w-3xl mx-auto pointer-events-auto relative">
         {/* Model dropdown — opens upward */}
         <AnimatePresence>
           {showModels && (

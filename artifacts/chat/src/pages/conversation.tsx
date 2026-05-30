@@ -200,7 +200,7 @@ export default function ConversationPage() {
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto px-4"
+          className="flex-1 overflow-y-auto px-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-80px),transparent_100%)]"
         >
           <div className="max-w-3xl mx-auto pt-6 pb-4">
             <AnimatePresence initial={false}>

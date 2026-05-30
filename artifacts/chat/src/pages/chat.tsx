@@ -54,7 +54,7 @@ export default function ChatPage() {
         </header>
 
         {/* Centered welcome content — flex-1 scrollable */}
-        <main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-4 py-8">
+        <main className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-4 py-8 [mask-image:linear-gradient(to_bottom,black_calc(100%-80px),transparent_100%)]">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

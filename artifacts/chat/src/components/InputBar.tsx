@@ -136,7 +136,7 @@ export default function InputBar({
   const selectedModel = models.find((m) => m.id === model);
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-20 flex justify-center pb-6 px-4 pointer-events-none">
+    <div className="fixed bottom-0 left-0 right-0 z-20 flex justify-center pb-3 px-4 pointer-events-none">
       <div className="w-full max-w-3xl pointer-events-auto">
         <AnimatePresence>
           {showModels && (
